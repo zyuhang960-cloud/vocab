@@ -75,7 +75,7 @@ button:active{transform:scale(.97);filter:brightness(1.15)}
   <div class="btns" id="btns"></div>
   <div class="hint" id="hint"></div>
 </footer>
-<script src="words.js?v=20261117b"></script>
+<script src="words.js?v=20261117c"></script>
 <script>
 (function(){
 'use strict';
@@ -268,7 +268,9 @@ function render(){
     else if(st0>=STAGE_MAX) nDone++;
     else nLearn++;
   }
-  document.getElementById('tot').innerHTML='未学 <b>'+nNew+'</b> · 学习中 <b>'+nLearn+'</b> · 已掌握 <b>'+nDone+'</b> · 共 '+W.length;
+  var nHalf=0;
+  for(var z=0;z<S.pending.length;z++) if((S.p[S.pending[z]]||0)>0) nHalf++;
+  document.getElementById('tot').innerHTML='未学 <b>'+nNew+'</b> · 做到一半 <b>'+nHalf+'</b> · 学习中 <b>'+nLearn+'</b> · 已掌握 <b>'+nDone+'</b> · 共 '+W.length;
 
   var stage=document.getElementById('stage'), btns=document.getElementById('btns'), hint=document.getElementById('hint');
   var gtot=document.getElementById('gtot'), gin=document.getElementById('gin');
