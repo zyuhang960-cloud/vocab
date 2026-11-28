@@ -21,6 +21,8 @@ header{flex:none;padding:8px 14px 6px;border-bottom:1px solid var(--line)}
 .stats b{color:#7dd3fc;font-size:14px}
 .bar{height:4px;background:#1c2330;border-radius:3px;overflow:hidden;margin-top:7px}
 .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width .3s}
+.tot{font-size:11px;color:#6b7280;margin-top:5px;letter-spacing:.2px}
+.tot b{color:#9ca3af;font-weight:600}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 12px}
 .word{font-size:40px;font-weight:700;line-height:1.2;word-break:break-word}
 .word.small{font-size:30px}
@@ -66,13 +68,14 @@ button:active{transform:scale(.97);filter:brightness(1.15)}
     <span>新词 <b id="newc">0</b>/<b id="newcap">120</b></span>
   </div>
   <div class="bar"><i id="bar"></i></div>
+  <div class="tot" id="tot"></div>
 </header>
 <main id="stage"></main>
 <footer>
   <div class="btns" id="btns"></div>
   <div class="hint" id="hint"></div>
 </footer>
-<script src="words.js?v=20261117a"></script>
+<script src="words.js?v=20261117b"></script>
 <script>
 (function(){
 'use strict';
@@ -258,6 +261,14 @@ function render(){
   document.getElementById('due').textContent=dueList(t).length;
   document.getElementById('newc').textContent=S.newCount||0;
   document.getElementById('newcap').textContent=NEW_CAP;
+  var nNew=0,nLearn=0,nDone=0;
+  for(var q=0;q<W.length;q++){
+    var st0=S.st[q]||0;
+    if(st0===0) nNew++;
+    else if(st0>=STAGE_MAX) nDone++;
+    else nLearn++;
+  }
+  document.getElementById('tot').innerHTML='未学 <b>'+nNew+'</b> · 学习中 <b>'+nLearn+'</b> · 已掌握 <b>'+nDone+'</b> · 共 '+W.length;
 
   var stage=document.getElementById('stage'), btns=document.getElementById('btns'), hint=document.getElementById('hint');
   var gtot=document.getElementById('gtot'), gin=document.getElementById('gin');
