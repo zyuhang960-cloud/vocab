@@ -41,7 +41,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 1
           text-align:center;line-height:15px;font-size:10px;margin-right:3px;vertical-align:-3px}
 .ledger i.ok{background:var(--know);border-color:var(--know);color:#052e14;font-weight:700}
 footer{flex:none;padding:9px 12px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.btns{display:flex;gap:9px}
+.btns{display:flex;gap:9px;flex-wrap:wrap}
+.b-easy{flex:1 0 100%;background:transparent;border:1px solid var(--line);color:#8b949e;font-size:13.5px;padding:9px;font-weight:500}
 .btns.col{flex-direction:column}
 button{flex:1;border:none;border-radius:14px;padding:15px 8px;font-size:17px;font-weight:700;color:#fff;
        transition:transform .09s ease,filter .12s ease}
@@ -75,7 +76,7 @@ button:active{transform:scale(.97);filter:brightness(1.15)}
   <div class="btns" id="btns"></div>
   <div class="hint" id="hint"></div>
 </footer>
-<script src="words.js?v=20261117c"></script>
+<script src="words.js?v=20261117d"></script>
 <script>
 (function(){
 'use strict';
@@ -192,6 +193,14 @@ function startGroup(){
   save(); render();
 }
 
+function graduate(id){
+  S.st[id]=STAGE_MAX; delete S.due[id]; S.p[id]=0;
+  S.pending=S.pending.filter(function(x){ return x!==id; });
+  S.phase='ask'; S.last=null;
+  if(!S.pending.length){ S.groupsDay=(S.groupsDay||0)+1; S.cur=null; S.phase='groupDone'; }
+  else pickNext();
+  save(); render();
+}
 function advance(mode){
   if(!S.pending.length){ startGroup(); return; }
   var id=(S.cur===null||S.pending.indexOf(S.cur)<0) ? S.pending[0] : S.cur;
@@ -219,37 +228,8 @@ function advance(mode){
 
   S.phase='ask'; S.last=null;
 
-  if(!S.pending.length){
-    S.groupsDay=(S.groupsDay||0)+1; S.cur=null;
-    startSpell(S.gids.slice());
-    return;
-  }
+  if(!S.pending.length){ S.groupsDay=(S.groupsDay||0)+1; S.cur=null; S.phase='groupDone'; }
   else pickNext();                    /* 每次都从 30 个里重新随机抽 */
-  save(); render();
-}
-
-function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9]/g,''); }
-function startSpell(ids){
-  S.sp=shuffle(ids.slice()); S.spi=0; S.spw=[]; S.spo=null;
-  S.phase = S.sp.length ? 'spell' : 'groupDone';
-  save(); render();
-}
-function spellSubmit(){
-  if(S.phase!=='spell') return;
-  var id=S.sp[S.spi], w=W[id];
-  var ok = norm(document.getElementById('spIn').value)===norm(w[0]);
-  S.spo={ok:ok, ans:w[0]};
-  S.phase='spellans';
-  if(!ok) S.spw.push(id);
-  playWord(w[0]);
-  save(); render();
-}
-function spellNext(){
-  S.spo=null; S.spi++;
-  if(S.spi>=S.sp.length){
-    if(S.spw.length){ S.sp=S.spw.slice(); S.spw=[]; S.spi=0; S.phase='spell'; }
-    else { S.phase='groupDone'; }
-  } else S.phase='spell';
   save(); render();
 }
 
@@ -304,41 +284,6 @@ function render(){
     return;
   }
 
-  /* ---------- 拼写 ---------- */
-  if(S.phase==='spell' || S.phase==='spellans'){
-    var sid=S.sp[S.spi], sw=W[sid], spos=splitPos(sw[1]);
-    var leftN=S.sp.length-S.spi;
-    gtot.textContent=S.sp.length; gin.textContent=S.spi;
-    document.getElementById('bar').style.width=((S.spi/S.sp.length)*100).toFixed(1)+'%';
-    var q='<div class="tag">拼写 · 第 '+(S.spi+1)+' / '+S.sp.length+' 个</div>'+
-      '<div class="def" style="margin-top:14px">'+(spos[0]?'<span class="poz">'+spos[0]+'</span>':'')+esc(fmtGloss(spos[1]))+'</div>';
-    if(S.phase==='spell'){
-      stage.innerHTML=q+
-        '<div class="ask" style="margin-top:16px"><input id="spIn" placeholder="输入对应的英文" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>';
-      btns.className='btns';
-      btns.innerHTML='<button class="b-next" id="spGo">提交</button>';
-      hint.textContent='拼不出来就先空着，提交后看答案';
-      var inp=document.getElementById('spIn');
-      inp.focus();
-      inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); spellSubmit(); } });
-      document.getElementById('spGo').onclick=spellSubmit;
-    } else {
-      var o=S.spo||{ok:false,ans:sw[0]};
-      stage.innerHTML=q+
-        '<div class="ans show">'+
-          '<div class="verdict" style="color:'+(o.ok?'#4ade80':'#fca5a5')+'">'+(o.ok?'✅ 拼对了':'❌ 拼错了')+'</div>'+
-          '<div style="font-size:24px;font-weight:700">'+esc(o.ans)+'</div>'+
-        '</div>'+
-        (S.spw.length?'<div class="ledger">拼错 '+S.spw.length+' 个，最后一轮再拼</div>':'');
-      btns.className='btns';
-      btns.innerHTML='<button class="b-next" id="spNx">下一个 →</button>';
-      hint.textContent='点单词可再听一遍';
-      document.getElementById('spNx').onclick=spellNext;
-      stage.querySelector('.def').onclick=function(){ playWord(sw[0]); };
-    }
-    return;
-  }
-
   if(S.cur===null || S.pending.indexOf(S.cur)<0) pickNext();
   var id=S.cur, w=W[id], pos=splitPos(w[1]), pass=S.p[id]||0;
   var left=S.pending.length, gsz=S.gsize||GROUP, done=Math.max(0,gsz-left);
@@ -354,8 +299,11 @@ function render(){
     btns.className='btns';
     btns.innerHTML='<button class="b-know" data-k="know">认识</button>'+
                    '<button class="b-vague" data-k="vague">模糊</button>'+
-                   '<button class="b-forgot" data-k="forgot">忘记了</button>';
-    hint.textContent='想不起来就点「忘记了」，这个词从第 1 遍重来';
+                   '<button class="b-forgot" data-k="forgot">忘记了</button>'+
+                   '<button class="b-easy" id="easy">熟了 · 以后不再出现</button>';
+    hint.textContent='想不起来就点「忘记了」；简单词点「熟了」直接毕业';
+    var be=document.getElementById('easy');
+    if(be) be.onclick=function(){ graduate(id); };
     [].forEach.call(btns.querySelectorAll('button[data-k]'),function(b){
       b.onclick=function(){
         var k=b.getAttribute('data-k');
