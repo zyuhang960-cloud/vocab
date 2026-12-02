@@ -76,7 +76,7 @@ button:active{transform:scale(.97);filter:brightness(1.15)}
   <div class="btns" id="btns"></div>
   <div class="hint" id="hint"></div>
 </footer>
-<script src="words.js?v=20261117d"></script>
+<script src="words.js?v=20261118a"></script>
 <script>
 (function(){
 'use strict';
@@ -84,10 +84,10 @@ var W = window.WORDS || [];
 var KEY = 'vocab_v4';
 var GROUP = 30;
 var GAP = [2,4,7,11];           /* 2/4/7/11，累计 24 天毕业 */
-var NEW_CAP = 150;              /* 每天新词上限 */
+var NEW_CAP = 300;              /* 每天新词上限 */
 var STAGE_MAX = GAP.length + 1; /* 走满 5 轮毕业 */
 
-var S = { day:0, groupsDay:0, newCount:0, st:{}, p:{}, due:{}, pending:[], gids:[], gsize:0, cur:null, mode:'new', phase:'ask', last:null,
+var S = { day:0, groupsDay:0, newCount:0, doneToday:{}, st:{}, p:{}, due:{}, pending:[], gids:[], gsize:0, cur:null, mode:'new', phase:'ask', last:null,
           sp:[], spi:0, spw:[], spo:null };
 
 function todayNum(){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); }
@@ -105,10 +105,10 @@ function load(){
   var had=false;
   try{ var raw=localStorage.getItem(KEY); if(raw){ var o=JSON.parse(raw); for(var k in o) S[k]=o[k]; had=true; } }catch(e){}
   if(!S.st) S.st={}; if(!S.p) S.p={}; if(!S.due) S.due={}; if(!S.pending) S.pending=[]; if(S.cur===undefined) S.cur=null;
-  if(!S.sp) S.sp=[]; if(!S.spw) S.spw=[]; if(typeof S.spi!=='number') S.spi=0;
+  if(!S.doneToday) S.doneToday={};
   if(!had) migrate();
   var t=todayNum();
-  if(S.day!==t){ S.day=t; S.groupsDay=0; S.newCount=0; }
+  if(S.day!==t){ S.day=t; S.groupsDay=0; S.newCount=0; S.doneToday={}; }
   /* 一次性迁移（旧版间隔 = 2 天起步，导致第一轮被排到明天）：
      把还没做过第一轮复习、但被排到晚于今天的词，拉回今天。只跑一次。 */
   try{
@@ -160,7 +160,7 @@ function tts(t){
 /* ---------- 词池 ---------- */
 function dueList(t){
   var a=[];
-  for(var k in S.st){ var i=+k; if(S.st[i]>=1 && S.st[i]<STAGE_MAX && S.due[i]!==undefined && S.due[i]<=t) a.push(i); }
+  for(var k in S.st){ var i=+k; if(S.doneToday[i]) continue; if(S.st[i]>=1 && S.st[i]<STAGE_MAX && S.due[i]!==undefined && S.due[i]<=t) a.push(i); }
   a.sort(function(x,y){ return (S.due[x]||0)-(S.due[y]||0); });
   return a;
 }
@@ -194,7 +194,7 @@ function startGroup(){
 }
 
 function graduate(id){
-  S.st[id]=STAGE_MAX; delete S.due[id]; S.p[id]=0;
+  S.st[id]=STAGE_MAX; delete S.due[id]; S.p[id]=0; S.doneToday[id]=1;
   S.pending=S.pending.filter(function(x){ return x!==id; });
   S.phase='ask'; S.last=null;
   if(!S.pending.length){ S.groupsDay=(S.groupsDay||0)+1; S.cur=null; S.phase='groupDone'; }
@@ -219,7 +219,7 @@ function advance(mode){
         if(st>=STAGE_MAX){ S.st[id]=STAGE_MAX; }
         else { S.st[id]=st; S.due[id]=t+GAP[st-1]; }
       }
-      S.p[id]=0;
+      S.doneToday[id]=1; S.p[id]=0;
       S.pending=S.pending.filter(function(x){ return x!==id; });   /* 满三遍，出组 */
     }
   } else {
@@ -236,7 +236,7 @@ function advance(mode){
 /* ---------- 渲染 ---------- */
 function render(){
   var t=todayNum();
-  if(S.day!==t){ S.day=t; S.groupsDay=0; S.newCount=0; }
+  if(S.day!==t){ S.day=t; S.groupsDay=0; S.newCount=0; S.doneToday={}; }
   document.getElementById('gdone').textContent=S.groupsDay||0;
   document.getElementById('due').textContent=dueList(t).length;
   document.getElementById('newc').textContent=S.newCount||0;
