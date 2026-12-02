@@ -76,14 +76,14 @@ button:active{transform:scale(.97);filter:brightness(1.15)}
   <div class="btns" id="btns"></div>
   <div class="hint" id="hint"></div>
 </footer>
-<script src="words.js?v=20261118a"></script>
+<script src="words.js?v=20261118b"></script>
 <script>
 (function(){
 'use strict';
 var W = window.WORDS || [];
 var KEY = 'vocab_v4';
 var GROUP = 30;
-var GAP = [2,4,7,11];           /* 2/4/7/11，累计 24 天毕业 */
+var GAP = [1,2,3,3];             /* 1/2/3/3，累计 9 天毕业 */
 var NEW_CAP = 300;              /* 每天新词上限 */
 var STAGE_MAX = GAP.length + 1; /* 走满 5 轮毕业 */
 
@@ -121,7 +121,7 @@ function load(){
     }
     for(var k2 in S.st){
       var j=+k2;
-      if(S.due[j]!==undefined && S.due[j]>t+7){ S.due[j]=t; }
+      if(S.due[j]!==undefined && S.due[j]>t+9){ S.due[j]=t+9; }   /* 别排到 9 天窗口外 */
     }
   }catch(e){}
 }
